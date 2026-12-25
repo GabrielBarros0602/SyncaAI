@@ -80,6 +80,22 @@ def test_a_new_and_an_existing_address_get_identical_responses(
     assert existing.content == new.content
 
 
+def test_an_existing_address_still_pays_the_hashing_cost(
+    settings: Settings, mailer: RecordingMailer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The bodies match, and the time has to as well: without the hash, an address that had an
+    account answered in 8 ms and a new one in 115."""
+    hashed: list[str] = []
+    monkeypatch.setattr(
+        "syncaai.services.registration.hash_password",
+        lambda password: hashed.append(password) or "a hash",
+    )
+
+    _service(FakeUsers(_existing()), mailer, settings).register(AN_EMAIL, A_PASSWORD, "UTC")
+
+    assert hashed == [A_PASSWORD]
+
+
 def test_the_difference_is_only_in_which_message_was_sent(
     app: FastAPI, client: TestClient, settings: Settings, mailer: RecordingMailer
 ) -> None:
