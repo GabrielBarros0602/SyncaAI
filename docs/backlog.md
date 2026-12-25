@@ -184,6 +184,43 @@ Mexe num hook de dados com o front congelado: nenhuma tela, componente ou CSS.
 
 ---
 
+## Revisão geral de 2026-12-25 — antes das telas de entrada
+
+Uma leitura do servidor, do web e dos registros, pedida antes de começar as telas de entrar e
+de recuperar a senha. Os dois primeiros itens foram provados com uma sonda contra o PostgreSQL,
+não lidos no código.
+
+1. **Quem cadastra um endereço antes do dono fica com a senha da conta.** Decisão aberta, e a
+   primeira a responder: as telas de entrada desenham este fluxo. Cadastrar de novo um endereço
+   ainda não confirmado não muda nada, então a senha que vale é a do primeiro cadastro. Medido:
+   um estranho cadastra o endereço, a dona cadastra depois com a senha dela, pede o link de novo
+   e confirma. A senha dela é recusada com 401, e a do estranho entra. Sem estranho nenhum, a
+   mesma regra prende quem perdeu o email de confirmação e volta outro dia com outra senha: o
+   email diz "sign in instead", entrar dá 401, e recuperar a senha não envia nada, porque a conta
+   não está confirmada.
+   - **A, recomendada:** cadastrar de novo um endereço não confirmado troca a senha e envia um
+     link novo, que encerra os anteriores; e recuperar a senha passa a valer para conta não
+     confirmada, confirmando o endereço, já que prova a mesma caixa de entrada.
+   - **B:** a senha é escolhida só depois do link. Fecha por completo, inclusive para quem
+     confirma um cadastro que não pediu, e pede redesenhar o cadastro de `sign-in.dc.html`.
+   - **C:** deixar como está e registrar como aceito.
+2. ✅ **O tempo do cadastro dizia se o endereço já tinha conta.** Feito em 2026-12-25: a senha só
+   era transformada em hash para um endereço novo, 115 ms contra 8. Agora o hash vem antes da
+   busca, e a diferença que sobra, uns 10 ms, é a de gravar a conta.
+3. ✅ **Dois cadastros simultâneos do mesmo endereço davam 500.** Feito em 2026-12-25: o segundo
+   espera o primeiro e recebe a mesma resposta de um endereço já cadastrado.
+4. **O envio do email dentro do pedido.** Recuperar a senha e reenviar o link só enviam quando há
+   conta. No log isso não custa nada; com um provedor é uma chamada de rede, e o tempo volta a
+   responder o que o corpo esconde. Junto com o provedor, o envio vai para uma fila, como o
+   ADR-0018 já previa em "To revisit". No mesmo dia, `mail_backend=console` passa a ser recusado
+   em produção: ele escreveria os links no log e não entregaria nenhum.
+5. **Aprovar um plano num celular pela rede local falha.** O `crypto.randomUUID` que faz a chave
+   do commit só existe em HTTPS ou em `localhost`, então a conferência num celular de verdade
+   precisa de um endereço com HTTPS. É também o jeito mais seguro: os alertas do Vite de
+   2026-12 só valem para quem expõe o servidor de desenvolvimento na rede.
+
+---
+
 ## Rodada 1 — o que estava errado
 
 ### 1.1 O link de verificação não abria nada — ✅ concluído
