@@ -173,7 +173,12 @@ Mexe num hook de dados com o front congelado: nenhuma tela, componente ou CSS.
    checkout apagado deixa o seu banco para trás, e o `syncaai_test` antigo ficou órfão no
    PostgreSQL de desenvolvimento. Qualquer um deles pode ser apagado à mão: a suíte recria o
    seu.
-10. **Um teste da visão de um dia passou do tempo na `main`.** Achado em 2026-11-23, numa
+10. ✅ **Causa achada e corrigida em 2026-12-25:** o teste segurava a leitura das tarefas e a
+    soltava com uma função que só valia se a leitura já tivesse sido pedida. A semana lê o `/me`
+    antes, então sob carga a soltura vinha primeiro, não fazia nada, e a leitura ficava presa.
+    Era do teste, não da tela. O registro do achado:
+
+    **Um teste da visão de um dia passou do tempo na `main`.** Achado em 2026-11-23, numa
     revisão geral. O CI do merge da PR 170 (`f9de8cf`, 2026-11-22) falhou em
     `tests/day-view.test.tsx`, "keeps the row's focus when pressed between the week's arrival
     and its effects", que passou do limite de 15s. A PR 170 só mexia no servidor, e o run

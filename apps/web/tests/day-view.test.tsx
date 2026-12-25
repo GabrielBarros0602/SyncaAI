@@ -657,19 +657,22 @@ describe("a notice about a task on another day, below 1100px", () => {
   /**
    * Hold back the week's next read of its tasks until released, so a notice can be pressed
    * before the week it speaks of has arrived.
+   *
+   * Released before that read is asked for, it is answered as it comes. The week reads `/me`
+   * first, so under load the release can win, and one that only answered a read already
+   * waiting left this one waiting for ever.
    */
   function holdTheReload(inAct = true): () => void {
     const answer = fetchMock.getMockImplementation() as FetchLike;
-    let release = (): void => undefined;
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     let holding = true;
     fetchMock.mockImplementation((input, init) => {
       if (!holding || !input.includes("/tasks?")) return answer(input, init);
       holding = false;
-      return new Promise((resolve) => {
-        release = () => {
-          resolve(answer(input, init));
-        };
-      });
+      return released.then(() => answer(input, init));
     });
     return () => {
       if (!inAct) {
