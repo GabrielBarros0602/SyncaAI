@@ -38,10 +38,11 @@ class FakeUsers:
     def get_by_id(self, user_id: uuid.UUID) -> User | None:
         return next((user for user in self.rows if user.id == user_id), None)
 
-    def add(self, user: User) -> None:
+    def add(self, user: User) -> bool:
         user.id = uuid.uuid4()
         user.created_at = A_TIMESTAMP
         self.rows.append(user)
+        return True
 
 
 class FakeSessions:

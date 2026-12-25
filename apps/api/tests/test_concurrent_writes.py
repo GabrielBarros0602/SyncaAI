@@ -1,4 +1,5 @@
-"""Two writes at once, against a real PostgreSQL (the audit of 2026-10-24, items 2 and 3).
+"""Two writes at once, against a real PostgreSQL (the audit of 2026-10-24, items 2 and 3, and
+the review of 2026-12-25).
 
 Each test holds the first write open in one session, starts the second in a thread, waits
 until PostgreSQL reports that thread blocked on a lock, and only then commits the first. That
@@ -16,12 +17,17 @@ import pytest
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
+from syncaai.config import Settings
 from syncaai.db import get_session_factory
+from syncaai.mail import RecordingMailer
 from syncaai.models import ChecklistItem, Task, User
 from syncaai.repositories.tags import TagRepository
 from syncaai.repositories.tasks import TaskRepository
+from syncaai.repositories.users import UserRepository
+from syncaai.repositories.verification_tokens import VerificationTokenRepository
 from syncaai.schemas.tasks import ChecklistItemCreate
 from syncaai.services.checklist import ChecklistService
+from syncaai.services.registration import RegistrationService
 
 pytestmark = pytest.mark.integration
 
@@ -140,3 +146,36 @@ def test_two_items_added_at_once_take_the_next_two_positions(owner: uuid.UUID) -
             .order_by(ChecklistItem.position)
         ).all()
     assert [tuple(row) for row in rows] == [("Caixas", 0), ("Fita", 1)]
+
+
+def test_two_sign_ups_with_one_address_at_once_open_one_account(settings: Settings) -> None:
+    """Both find the address free. The second waits for the first and is then told what any
+    registered address is, where it used to fail on the unique index and answer 500."""
+    email = f"races-{uuid.uuid4()}@example.com"
+    mailer = RecordingMailer()
+
+    def register(session: Session) -> None:
+        RegistrationService(
+            UserRepository(session), VerificationTokenRepository(session), mailer, settings
+        ).register(email, "a good password", "UTC")
+
+    factory = get_session_factory()
+    try:
+        with factory() as first, factory() as second:
+            register(first)
+            pid = _backend(second)
+
+            thread, outcome = _in_a_thread(register, second)
+            _until_blocked(pid)
+            first.commit()
+            thread.join(timeout=10)
+
+        assert outcome == {"value": None}
+        assert [message.subject for message in mailer.to(email)] == [
+            "Confirm your address for SyncaAI",
+            "Someone tried to register with your address",
+        ]
+    finally:
+        with factory() as session:
+            session.execute(delete(User).where(User.email == email))
+            session.commit()
