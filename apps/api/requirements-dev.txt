@@ -8,19 +8,19 @@ ast-serialize==0.13.1
     # via mypy
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
-coverage==7.17.5
+coverage==7.18.0
     # via pytest-cov
 h11==0.16.0 ; sys_platform != 'emscripten'
     # via
     #   -c requirements.txt
     #   httpcore2
-httpcore2==2.16.2 ; sys_platform != 'emscripten'
+httpcore2==2.18.2 ; sys_platform != 'emscripten'
     # via httpx2
-httpx2==2.16.2
+httpx2==2.18.2
     # via -r requirements-dev.in
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
-idna==3.20
+idna==3.22
     # via
     #   -c requirements.txt
     #   anyio
@@ -29,7 +29,7 @@ iniconfig==2.3.1
     # via pytest
 librt==0.17.0 ; platform_python_implementation != 'PyPy'
     # via mypy
-mypy==2.4.1
+mypy==2.5.0
     # via -r requirements-dev.in
 mypy-extensions==1.2.0
     # via
@@ -43,7 +43,7 @@ pluggy==1.7.0
     # via
     #   pytest
     #   pytest-cov
-pygments==2.21.0
+pygments==2.21.1
     # via pytest
 pytest==9.2.0
     # via
@@ -51,7 +51,7 @@ pytest==9.2.0
     #   pytest-cov
 pytest-cov==7.1.0
     # via -r requirements-dev.in
-ruff==0.17.6
+ruff==0.17.8
     # via -r requirements-dev.in
 truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
@@ -63,5 +63,5 @@ typing-extensions==4.16.0
     #   anyio
     #   httpx2
     #   mypy
-uv==0.13.10
+uv==0.14.0
     # via -r requirements-dev.in
