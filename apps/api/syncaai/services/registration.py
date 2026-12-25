@@ -34,13 +34,14 @@ class RegistrationService:
         two happened is visible only to whoever reads the address — which is the entire
         mechanism (ADR-0019).
         """
-        existing = self._users.get_by_email(email)
-        if existing is not None:
+        # Before the lookup, so both answers take as long: hashing only a new address's password
+        # answered the question the shared body refuses to (ADR-0014, ADR-0019).
+        password_hash = hash_password(password)
+
+        user = User(email=email, password_hash=password_hash, timezone=timezone_name)
+        if self._users.get_by_email(email) is not None or not self._users.add(user):
             send_or_log(self._mailer, registration_attempted(email))
             return
-
-        user = User(email=email, password_hash=hash_password(password), timezone=timezone_name)
-        self._users.add(user)
         self._send_verification(user)
 
     def resend(self, email: str) -> None:
