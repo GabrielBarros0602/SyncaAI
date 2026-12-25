@@ -1,3 +1,4 @@
+import { configure } from "@testing-library/react";
 import { afterEach } from "vitest";
 
 import { installViewport, resetViewport } from "./viewport";
@@ -24,3 +25,8 @@ if (typeof HTMLDialogElement.prototype.showModal !== "function") {
 // narrows it gets the width back afterwards.
 installViewport();
 afterEach(resetViewport);
+
+// How long findBy and waitFor wait: 1 s by default, which the first screen of a file can
+// outlast with every worker busy. Raised for the reason testTimeout is in vite.config.ts: the
+// limit is there to catch a hang, not to time anything.
+configure({ asyncUtilTimeout: 5_000 });

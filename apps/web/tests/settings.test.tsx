@@ -200,7 +200,10 @@ it("signs out once the server has, and leaves a page saying what did not happen"
   });
 
   const heading = await screen.findByRole("heading", { name: "You’re signed out of this browser" });
-  expect(document.activeElement).toBe(heading);
+  // The heading is drawn before the effect that focuses it runs.
+  await waitFor(() => {
+    expect(document.activeElement).toBe(heading);
+  });
   expect(screen.getByText(/Nothing was deleted/)).toBeDefined();
 });
 
